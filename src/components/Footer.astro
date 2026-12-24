@@ -1,5 +1,6 @@
 ---
 import { site } from '../data/site';
-const base = import.meta.env.BASE_URL;
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
 ---
-<footer id="news"><div class="footer-top"><a class="brand logo-brand footer-logo" href="#top" aria-label="MSGA 홈"><img src={`${base}/images/logo.png`} alt="MSGA" /></a><p>Make Systems Go Anywhere.</p></div><div class="footer-bottom"><div><p>{site.address}</p></div><div class="footer-links"><a href="#top">Technology</a><a href="#top">Intelligence</a><a href="#top">Infrastructure</a><a href="#top">Possibility</a></div><p>© MSGA. All systems moving forward.</p></div></footer>
+<footer id="news"><div class="footer-top"><a class="brand footer-logo" href="#top" aria-label="MSGA 홈"><Image src={logo} width={250} alt="MSGA" /></a><p>Make Systems Go Anywhere.</p></div><div class="footer-bottom"><div><p>{site.address}</p></div><div class="footer-links"><a href="#top">Technology</a><a href="#top">Intelligence</a><a href="#top">Infrastructure</a><a href="#top">Possibility</a></div><p>© MSGA. All systems moving forward.</p></div></footer>

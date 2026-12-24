@@ -1,0 +1,18 @@
+---
+import { getImage } from 'astro:assets';
+import wide from '../assets/promo-landscape.png';
+import tall from '../assets/promo-portrait.png';
+
+const [landscape, portrait] = await Promise.all([
+  getImage({ src: wide, widths: [1200, 1800, 2400], format: 'webp', quality: 88 }),
+  getImage({ src: tall, widths: [600, 900, 1200], format: 'webp', quality: 88 }),
+]);
+---
+<section class="promo" id="top" aria-labelledby="promo-title">
+  <picture>
+    <source media="(max-aspect-ratio: 1/1)" srcset={portrait.srcSet.attribute} sizes="max(100vw, 46.2svh)" width={tall.width} height={tall.height} />
+    <img src={landscape.src} srcset={landscape.srcSet.attribute} sizes="max(100vw, 178svh)" width={wide.width} height={wide.height} alt="해가 지는 서울 스카이라인과 한강" fetchpriority="high" />
+  </picture>
+  <h2 class="promo-title" id="promo-title"><span>MSGA</span> <span>망년회</span></h2>
+  <p class="promo-info"><time datetime="2026-12-26">2026.12.26.(토)</time><span>서울</span></p>
+</section>

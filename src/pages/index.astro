@@ -1,15 +1,60 @@
 ---
-import Layout from '../layouts/Layout.astro'; import Header from '../components/Header.astro'; import Hero from '../components/Hero.astro'; import Business from '../components/Business.astro'; import About from '../components/About.astro'; import Projects from '../components/Projects.astro'; import Technology from '../components/Technology.astro'; import CTA from '../components/CTA.astro'; import Footer from '../components/Footer.astro';
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Promo from '../components/Promo.astro';
+import Hero from '../components/Hero.astro';
+import Business from '../components/Business.astro';
+import About from '../components/About.astro';
+import Projects from '../components/Projects.astro';
+import Technology from '../components/Technology.astro';
+import CTA from '../components/CTA.astro';
+import Footer from '../components/Footer.astro';
 ---
-<Layout><Header/><main><Hero/><Business/><About/><Projects/><Technology/><CTA/></main><Footer/></Layout>
+<Layout><Header/><main><Promo/><Hero/><Business/><About/><Projects/><Technology/><CTA/></main><Footer/></Layout>
 <script>
-  import Lenis from 'lenis'; import { gsap } from 'gsap'; import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import Lenis from 'lenis';
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
   gsap.registerPlugin(ScrollTrigger);
-  const lenis = new Lenis({ lerp: .09, smoothWheel: true });
-  lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
-  document.querySelectorAll('.reveal').forEach(el => gsap.fromTo(el,{opacity:0,y:55,filter:'blur(15px)'},{opacity:1,y:0,filter:'blur(0px)',duration:1.1,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%'}}));
-  document.querySelectorAll('.image-reveal').forEach(el => { gsap.fromTo(el,{clipPath:'inset(12% 0 0 0)',scale:1.05},{clipPath:'inset(0 0 0 0)',scale:1,duration:1.35,ease:'power4.out',scrollTrigger:{trigger:el,start:'top 88%'}}); });
-  gsap.to('.graphic-one',{y:180,rotation:18,scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1}}); gsap.to('.hero-visual',{y:-38,scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1}});
-  ScrollTrigger.create({start:40,onUpdate:s=>document.querySelector('.site-header')?.classList.toggle('is-scrolled',s.scroll()>40)});
-  document.querySelector('.menu')?.addEventListener('click',()=>document.querySelector('.nav-links')?.classList.toggle('open'));
+
+  ScrollTrigger.create({
+    start: 40,
+    end: 'max',
+    toggleClass: { targets: '.site-header', className: 'is-scrolled' },
+  });
+
+  // 동작 줄이기를 켠 방문자에게는 기본 스크롤과 정적인 화면을 보여준다.
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    const lenis = new Lenis({
+      lerp: 0.08,
+      anchors: { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) },
+    });
+    const raf = (time: number) => lenis.raf(time * 1000);
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(raf);
+    gsap.ticker.lagSmoothing(0);
+
+    gsap.utils.toArray<HTMLElement>('.reveal').forEach((el) => {
+      gsap.fromTo(el,
+        { opacity: 0, y: 55, filter: 'blur(15px)' },
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', clearProps: 'transform,filter', scrollTrigger: { trigger: el, start: 'top 88%' } });
+    });
+    gsap.utils.toArray<HTMLElement>('.image-reveal').forEach((el) => {
+      gsap.fromTo(el,
+        { clipPath: 'inset(12% 0 0 0)', scale: 1.05 },
+        { clipPath: 'inset(0% 0 0 0)', scale: 1, duration: 1.35, ease: 'power4.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
+    });
+
+    // 포스터가 다음 섹션보다 천천히 올라가며 부드럽게 넘어간다.
+    gsap.to('.promo img', { yPercent: 18, ease: 'none', scrollTrigger: { trigger: '.promo', start: 'top top', end: 'bottom top', scrub: true } });
+    const heroScroll = { trigger: '.hero', start: 'top bottom', end: 'bottom top', scrub: 1 };
+    gsap.to('.graphic-one', { y: 180, rotation: 18, scrollTrigger: heroScroll });
+    gsap.to('.hero-visual', { y: -38, scrollTrigger: heroScroll });
+
+    return () => {
+      gsap.ticker.remove(raf);
+      lenis.destroy();
+    };
+  });
 </script>

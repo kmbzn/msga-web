@@ -1,6 +1,6 @@
 # MSGA Website
 
-Astro, Tailwind CSS, GSAP ScrollTrigger, Lenis로 제작한 정적 웹사이트입니다.
+Astro, GSAP ScrollTrigger, Lenis로 제작한 정적 웹사이트입니다.
 
 ## 로컬 실행
 
@@ -17,4 +17,4 @@ npm run dev
 
 배포 환경에서는 `GITHUB_PAGES=true`로 빌드되어 `/msga-web/` base path를 사용합니다. 주소는 `https://kmbzn.github.io/msga-web/`입니다.
 
-이미지는 나중에 `public/images/`에 넣고 컴포넌트에서 경로만 교체하면 됩니다.
+이미지는 `src/assets/`에 넣고 컴포넌트에서 import합니다. 빌드할 때 WebP로 변환되고 크기가 조정됩니다.
