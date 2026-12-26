@@ -7,8 +7,8 @@ const PAD = 24;
 
 type Snapshot = { canvas: HTMLCanvasElement; pending: number };
 
-/** 아직 끝나지 않은 등장 애니메이션 수. 이 값이 줄면 섹션을 다시 캡처한다. */
-const pendingAnimations = (el: Element) => el.getAnimations({ subtree: true }).length;
+/** 아직 끝나지 않은 애니메이션 수. 이 값이 줄면 섹션을 다시 캡처한다. */
+const pendingAnimations = (el: Element) => el.getAnimations({ subtree: true }).length + (el.hasAttribute('data-moving') ? 1 : 0);
 
 const idle = () => new Promise<void>((resolve) => {
   if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 300 });
@@ -77,6 +77,69 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numb
   ctx.drawImage(img, x + (w - dw) * px, y + (h - dh) * py, dw, dh);
 }
 
+/**
+ * WebGL이 꺼진 크롬(그래픽 가속 해제 등)에서 쓰는 굴절. 유리 모양의 변위 지도를 만들어
+ * backdrop-filter에 연결한다. SVG 필터를 배경에 적용하는 기능은 크로미엄 계열만 지원한다.
+ */
+function startSvgRefraction(nav: HTMLElement) {
+  if (!('userAgentData' in navigator)) return false;
+  const ns = 'http://www.w3.org/2000/svg';
+  const make = (name: string, attributes: Record<string, string>) => {
+    const node = document.createElementNS(ns, name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    return node;
+  };
+  const SCALE = 72;
+  const svg = make('svg', { width: '0', height: '0', 'aria-hidden': 'true', style: 'position:absolute' });
+  document.body.append(svg);
+
+  const build = () => {
+    const w = nav.offsetWidth;
+    const h = nav.offsetHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d')!;
+    const map = ctx.createImageData(w, h);
+    const radius = h / 2;
+    const bevel = h * 0.42;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        // 알약 모양 중심선에서의 방향과 가장자리까지의 거리로 볼록한 테두리의 기울기를 구한다.
+        const cx = Math.min(Math.max(x + 0.5, radius), w - radius);
+        const dx = x + 0.5 - cx;
+        const dy = y + 0.5 - radius;
+        const length = Math.hypot(dx, dy) || 1;
+        const inside = Math.min(Math.max((radius - length) / bevel, 0), 1);
+        const bend = 1 - Math.sqrt(1 - (1 - inside) ** 2);
+        const i = (y * w + x) * 4;
+        map.data[i] = 128 - (dx / length) * bend * 127;
+        map.data[i + 1] = 128 - (dy / length) * bend * 127;
+        map.data[i + 2] = 128;
+        map.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(map, 0, 0);
+
+    // 크기가 바뀌면 id도 바꿔 브라우저가 필터를 새로 읽게 한다.
+    const id = `liquid-${w}x${h}`;
+    const filter = make('filter', {
+      id, x: '0', y: '0', width: String(w), height: String(h),
+      filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB',
+    });
+    filter.append(
+      make('feImage', { href: canvas.toDataURL(), x: '0', y: '0', width: String(w), height: String(h), preserveAspectRatio: 'none', result: 'map' }),
+      make('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: '1.2', result: 'soft' }),
+      make('feDisplacementMap', { in: 'soft', in2: 'map', scale: String(SCALE), xChannelSelector: 'R', yChannelSelector: 'G' }),
+    );
+    svg.replaceChildren(filter);
+    nav.style.setProperty('--refraction', `url(#${id})`);
+  };
+  build();
+  new ResizeObserver(build).observe(nav);
+  return true;
+}
+
 export async function startLiquidHeader() {
   const header = document.querySelector<HTMLElement>('.site-header')!;
   const nav = header.querySelector('nav')!;
@@ -91,7 +154,7 @@ export async function startLiquidHeader() {
   const ctx = backdrop.getContext('2d', { willReadFrequently: true })!;
   header.prepend(backdrop);
 
-  let glass: LiquidGlass;
+  let glass: LiquidGlass | undefined;
   try {
     glass = new LiquidGlass({
       root: header,
@@ -105,10 +168,13 @@ export async function startLiquidHeader() {
     glass.capture.prefetchFontEmbedCSS = async () => {};
     await glass['_start']();
   } catch (error) {
-    // WebGL을 쓸 수 없으면 CSS 반투명 상단바를 그대로 둔다.
-    backdrop.remove();
-    console.warn(error);
-    return;
+    glass = undefined;
+    // SVG 굴절도 쓸 수 없으면 CSS 반투명 상단바를 그대로 둔다.
+    if (!startSvgRefraction(nav)) {
+      backdrop.remove();
+      console.warn(error);
+      return;
+    }
   }
 
   let dirty = true;
@@ -146,7 +212,7 @@ export async function startLiquidHeader() {
       if (snapshot) ctx.drawImage(snapshot.canvas, rect.left - left, y, rect.width, rect.height);
       ctx.restore();
     }
-    glass.markChanged(backdrop);
+    glass?.markChanged(backdrop);
 
     // 로고 뒤가 어두우면 흰색, 밝으면 검은색으로 바꾼다.
     const mark = logo.getBoundingClientRect();
@@ -178,7 +244,8 @@ export async function startLiquidHeader() {
         pixelRatio: 1,
         width: target.offsetWidth,
         height: target.offsetHeight,
-        fontEmbedCSS: await fontCSS(target),
+        // SVG 굴절에서는 캡처를 로고 색 판단에만 쓰므로 글꼴이 필요 없다.
+        fontEmbedCSS: glass ? await fontCSS(target) : '',
         filter: (node) => node.nodeName !== 'PICTURE',
         style: target.contains(poster) ? { background: 'transparent' } : undefined,
       });
@@ -205,6 +272,6 @@ export async function startLiquidHeader() {
     requestAnimationFrame(frame);
   };
   draw();
-  header.classList.add('is-glass');
+  header.classList.add('is-glass', glass ? 'is-webgl' : 'is-svg');
   frame();
 }
