@@ -21,7 +21,7 @@ import Footer from '../components/Footer.astro';
 
   // 휠과 앵커 이동을 부드럽게 이어 준다.
   const lenis = new Lenis({
-    lerp: 0.08,
+    lerp: 0.2,
     // 기본값은 동작 줄이기 설정에서 꺼지지만, 이 사이트는 항상 부드럽게 스크롤한다.
     respectReducedMotion: false,
     anchors: { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) },
