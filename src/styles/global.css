@@ -3,7 +3,7 @@
   --muted: #66645e;
   --paper: #f7f7f5;
   --line: #dadad5;
-  --red: #e63c20;
+  --teal: #0e8f8c;
 }
 *,
 :before,
@@ -58,10 +58,9 @@ a {
   display: flex;
   align-items: center;
   padding: 0 12px 0 22px;
-  background: #fffffff0;
+  background: #fff;
   border: 1px solid #ddd;
   box-shadow: 0 8px 28px #00000009;
-  backdrop-filter: blur(13px);
   transition: height 0.5s ease;
 }
 .site-header.is-scrolled {
@@ -166,7 +165,7 @@ a {
   position: absolute;
   border-radius: 50%;
   filter: blur(2px);
-  background: linear-gradient(135deg, var(--red), #ffbb69);
+  background: linear-gradient(135deg, var(--teal), #7fe3d2);
 }
 .graphic-one {
   width: 260px;
@@ -228,7 +227,7 @@ a {
   background: #e9e9e5;
 }
 .business-panel.accent {
-  background: linear-gradient(145deg, #e43b20, #f87c29);
+  background: linear-gradient(145deg, #0a666b, #12908a);
   color: #fff;
 }
 .business-panel > div {
@@ -284,7 +283,7 @@ a {
   color: #f5f2ec;
   letter-spacing: -0.1em;
 }
-.orange-orb {
+.orb {
   position: absolute;
   width: 72%;
   aspect-ratio: 1;
@@ -293,9 +292,9 @@ a {
   border-radius: 50%;
   background: radial-gradient(
     circle at 38% 38%,
-    #ffbc78 0 4%,
-    #f96c29 34%,
-    #d73520 70%
+    #a5f0e0 0 4%,
+    #1fb5a9 34%,
+    #0a6b70 70%
   );
 }
 .about-copy {
@@ -377,8 +376,8 @@ a {
   width: 80%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: linear-gradient(135deg, #fe9368, #d2392b 55%, #9b2030);
-  box-shadow: -30px -20px 0 #e6592b;
+  background: linear-gradient(135deg, #6fdccb, #12938f 55%, #0b5563);
+  box-shadow: -30px -20px 0 #1ba79d;
 }
 .project-art span {
   font-size: 12px;
@@ -438,7 +437,7 @@ a {
   width: 42%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: linear-gradient(140deg, #ed4327, #f8af63);
+  background: linear-gradient(140deg, #0e8f8c, #7fe0cf);
 }
 .art-light strong {
   position: absolute;
@@ -475,7 +474,7 @@ a {
   margin: 0;
 }
 .tech-top em {
-  color: #f0642b;
+  color: #2cc4b8;
   font-style: normal;
 }
 .tech-list {
@@ -507,7 +506,7 @@ a {
   padding: 125px max(5vw, 48px);
   position: relative;
   overflow: hidden;
-  background: linear-gradient(115deg, #cf2d1e 3%, #f05422 55%, #fa9a55);
+  background: linear-gradient(115deg, #07565c 3%, #0f8784 55%, #3dbfae);
   color: #fff;
 }
 .cta .eyebrow {
@@ -540,7 +539,7 @@ a {
   border-radius: 50%;
   right: 15%;
   top: -20%;
-  background: #ffbd7a40;
+  background: #a5f0e040;
   filter: blur(8px);
 }
 footer {
@@ -599,7 +598,7 @@ footer {
 .visual-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(140deg, #10101055, transparent 55%, #e9491d26);
+  background: linear-gradient(140deg, #10101055, transparent 55%, #12a09a26);
 }
 .cta-copy {
   position: relative;
@@ -626,8 +625,8 @@ footer {
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  background: #120d10;
-  color: #fff5e8;
+  background: #0a1214;
+  color: #effcf9;
 }
 .promo img {
   width: 100%;
@@ -639,10 +638,14 @@ footer {
   position: absolute;
   top: max(120px, 21svh);
   left: max(5vw, 24px);
-  font-size: min(9vw, 24svh);
+  font-size: min(9vw, 17svh);
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.05em;
+}
+.promo-title span {
+  display: block;
+  white-space: nowrap;
 }
 .promo-info {
   position: absolute;
@@ -662,14 +665,11 @@ footer {
   }
   .promo-title {
     top: max(92px, 13svh);
-    font-size: min(24vw, 10.5svh);
-    line-height: 1;
-  }
-  .promo-title span {
-    display: block;
+    font-size: min(16.5vw, 10.5svh);
+    line-height: 1.1;
   }
   .promo-info {
-    font-size: min(8.4vw, 6svh);
+    font-size: min(7vw, 6svh);
   }
 }
 /* 등장 애니메이션의 확대 효과가 가로 스크롤을 만들지 않게 한다 */

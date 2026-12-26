@@ -3,5 +3,7 @@ import 'lenis/dist/lenis.css';
 import '../styles/global.css';
 import { site } from '../data/site';
 const { title = `${site.name} — ${site.slogan}` } = Astro.props;
+// 글꼴 CSS가 첫 화면 표시를 막지 않도록 비동기로 불러온다.
+const font = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
 ---
-<!doctype html><html lang="ko"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="description" content="MSGA는 기술과 데이터, 인프라를 연결해 다음 환경을 설계합니다." /><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /><title>{title}</title></head><body><slot /></body></html>
+<!doctype html><html lang="ko"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="description" content="MSGA는 기술과 데이터, 인프라를 연결해 다음 환경을 설계합니다." /><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin /><link rel="stylesheet" href={font} media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href={font} /></noscript><title>{title}</title></head><body><slot /></body></html>

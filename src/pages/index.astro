@@ -13,48 +13,85 @@ import Footer from '../components/Footer.astro';
 <Layout><Header/><main><Promo/><Hero/><Business/><About/><Projects/><Technology/><CTA/></main><Footer/></Layout>
 <script>
   import Lenis from 'lenis';
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-  gsap.registerPlugin(ScrollTrigger);
+  const header = document.querySelector('.site-header')!;
+  const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 40);
+  window.addEventListener('scroll', updateHeader, { passive: true });
+  updateHeader();
 
-  ScrollTrigger.create({
-    start: 40,
-    end: 'max',
-    toggleClass: { targets: '.site-header', className: 'is-scrolled' },
-  });
-
-  // 동작 줄이기를 켠 방문자에게는 기본 스크롤과 정적인 화면을 보여준다.
-  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+  function startMotion() {
     const lenis = new Lenis({
       lerp: 0.08,
       anchors: { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) },
     });
-    const raf = (time: number) => lenis.raf(time * 1000);
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(raf);
-    gsap.ticker.lagSmoothing(0);
+    let frame = requestAnimationFrame(function raf(time) {
+      lenis.raf(time);
+      frame = requestAnimationFrame(raf);
+    });
 
-    gsap.utils.toArray<HTMLElement>('.reveal').forEach((el) => {
-      gsap.fromTo(el,
-        { opacity: 0, y: 55, filter: 'blur(15px)' },
-        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', clearProps: 'transform,filter', scrollTrigger: { trigger: el, start: 'top 88%' } });
-    });
-    gsap.utils.toArray<HTMLElement>('.image-reveal').forEach((el) => {
-      gsap.fromTo(el,
-        { clipPath: 'inset(12% 0 0 0)', scale: 1.05 },
-        { clipPath: 'inset(0% 0 0 0)', scale: 1, duration: 1.35, ease: 'power4.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
-    });
+    // 화면에 들어올 때 한 번만 재생한다. 위쪽 여백은 앵커로 건너뛴 요소까지 포함하기 위한 값이다.
+    const animations = new Map<Element, Animation>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        animations.get(target)?.play();
+        observer.unobserve(target);
+      }
+    }, { rootMargin: '1000000px 0px -12% 0px' });
+    const prepare = (selector: string, from: Keyframe, to: Keyframe, duration: number, easing: string) => {
+      document.querySelectorAll(selector).forEach((el) => {
+        const animation = el.animate([from, to], { duration, easing, fill: 'backwards' });
+        animation.pause();
+        animations.set(el, animation);
+        observer.observe(el);
+      });
+    };
+    prepare('.reveal', { opacity: 0, transform: 'translateY(55px)' }, { opacity: 1, transform: 'none' }, 1100, 'cubic-bezier(0.215, 0.61, 0.355, 1)');
+    prepare('.image-reveal', { clipPath: 'inset(12% 0 0 0)', transform: 'scale(1.05)' }, { clipPath: 'inset(0% 0 0 0)', transform: 'none' }, 1350, 'cubic-bezier(0.165, 0.84, 0.44, 1)');
 
     // 포스터가 다음 섹션보다 천천히 올라가며 부드럽게 넘어간다.
-    gsap.to('.promo img', { yPercent: 18, ease: 'none', scrollTrigger: { trigger: '.promo', start: 'top top', end: 'bottom top', scrub: true } });
-    const heroScroll = { trigger: '.hero', start: 'top bottom', end: 'bottom top', scrub: 1 };
-    gsap.to('.graphic-one', { y: 180, rotation: 18, scrollTrigger: heroScroll });
-    gsap.to('.hero-visual', { y: -38, scrollTrigger: heroScroll });
+    const promo = document.querySelector<HTMLElement>('.promo')!;
+    const poster = promo.querySelector('img')!;
+    const hero = document.querySelector<HTMLElement>('.hero')!;
+    const graphic = document.querySelector<HTMLElement>('.graphic-one')!;
+    const visual = document.querySelector<HTMLElement>('.hero-visual')!;
+    let promoHeight = 0, heroTop = 0, heroRange = 0;
+    const update = () => {
+      const y = window.scrollY;
+      if (y <= promoHeight) poster.style.translate = `0 ${(y / promoHeight) * 18}%`;
+      const progress = (y - heroTop) / heroRange;
+      if (progress >= 0 && progress <= 1) {
+        graphic.style.translate = `0 ${progress * 180}px`;
+        graphic.style.rotate = `${progress * 18}deg`;
+        visual.style.translate = `0 ${progress * -38}px`;
+      }
+    };
+    // 스크롤 중에는 레이아웃을 다시 읽지 않도록 크기가 바뀔 때만 측정한다.
+    const resize = new ResizeObserver(() => {
+      promoHeight = promo.offsetHeight;
+      heroTop = hero.offsetTop - window.innerHeight;
+      heroRange = hero.offsetHeight + window.innerHeight;
+      update();
+    });
+    resize.observe(promo);
+    resize.observe(hero);
+    lenis.on('scroll', update);
 
     return () => {
-      gsap.ticker.remove(raf);
+      cancelAnimationFrame(frame);
       lenis.destroy();
+      observer.disconnect();
+      resize.disconnect();
+      animations.forEach((animation) => animation.cancel());
+      for (const el of [poster, graphic, visual]) el.style.translate = el.style.rotate = '';
     };
+  }
+
+  // 동작 줄이기를 켠 방문자에게는 기본 스크롤과 정적인 화면을 보여준다.
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  let stopMotion = motion.matches ? startMotion() : undefined;
+  motion.addEventListener('change', () => {
+    stopMotion?.();
+    stopMotion = motion.matches ? startMotion() : undefined;
   });
 </script>

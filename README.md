@@ -1,6 +1,6 @@
 # MSGA Website
 
-Astro, GSAP ScrollTrigger, Lenis로 제작한 정적 웹사이트입니다.
+Astro와 Lenis로 제작한 정적 웹사이트입니다.
 
 ## 로컬 실행
 
