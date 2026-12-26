@@ -14,10 +14,10 @@ import Footer from '../components/Footer.astro';
 <script>
   import Lenis from 'lenis';
 
-  const header = document.querySelector('.site-header')!;
-  const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 40);
-  window.addEventListener('scroll', updateHeader, { passive: true });
-  updateHeader();
+  // 유리 효과는 첫 화면이 다 뜬 뒤에 따로 불러온다.
+  const loadGlass = () => import('../scripts/liquid-header').then((module) => module.startLiquidHeader()).catch(console.warn);
+  if (document.readyState === 'complete') loadGlass();
+  else window.addEventListener('load', loadGlass, { once: true });
 
   function startMotion() {
     const lenis = new Lenis({

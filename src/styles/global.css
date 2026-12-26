@@ -51,23 +51,30 @@ a {
   left: 50%;
   width: min(1320px, calc(100% - 48px));
   transform: translateX(-50%);
-  transition: top 0.5s ease;
 }
 .site-header nav {
   height: 66px;
   display: flex;
   align-items: center;
   padding: 0 12px 0 22px;
-  background: #fff;
-  border: 1px solid #ddd;
-  box-shadow: 0 8px 28px #00000009;
-  transition: height 0.5s ease;
+  position: relative;
+  isolation: isolate;
+  border-radius: 33px;
+  background: #ffffffb8;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
-.site-header.is-scrolled {
-  top: 12px;
+/* 유리 효과가 준비되면 CSS 배경 대신 WebGL 캔버스가 보인다 */
+.site-header.is-glass nav {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.site-header.is-scrolled nav {
-  height: 54px;
+.header-backdrop {
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  visibility: hidden;
 }
 .hero {
   min-height: 850px;
@@ -189,9 +196,13 @@ a {
 }
 .section-intro {
   display: grid;
-  grid-template-columns: 31% 1fr;
+  grid-template-columns: 31% 1fr 280px;
   align-items: end;
   margin-bottom: 70px;
+}
+.section-intro .eyebrow {
+  align-self: start;
+  margin-top: 8px;
 }
 .section-intro h2 {
   font-size: clamp(42px, 5vw, 76px);
@@ -297,6 +308,24 @@ a {
     #0a6b70 70%
   );
 }
+/* 가변 글꼴은 획이 겹친 부분까지 테두리가 그려져, 테두리 글자에는 고정 굵기 글꼴(영문 조각)을 쓴다 */
+@font-face {
+  font-family: "Pretendard Outline";
+  font-weight: 800;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/woff2-dynamic-subset/Pretendard-ExtraBold.subset.91.woff2") format("woff2");
+}
+/* 큰 영문 문구: 앞부분은 테두리만, 강조어는 채운 글자 */
+.outline {
+  font-family: "Pretendard Outline", "Pretendard Variable", sans-serif;
+  font-weight: 800;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--outline, #f5f2ec);
+  letter-spacing: -0.03em;
+}
+.art-light .outline {
+  --outline: #24231f;
+}
 .about-copy {
   padding: 130px max(5vw, 68px);
   background: #eeece6;
@@ -379,10 +408,11 @@ a {
   background: linear-gradient(135deg, #6fdccb, #12938f 55%, #0b5563);
   box-shadow: -30px -20px 0 #1ba79d;
 }
-.project-art span {
+.project-art > span {
   font-size: 12px;
 }
 .project-art strong {
+  z-index: 1;
   position: absolute;
   bottom: 25px;
   left: 30px;
@@ -582,7 +612,11 @@ footer {
   display: block;
   width: 96px;
   height: auto;
-  filter: invert(1);
+  filter: invert(1) drop-shadow(0 0 5px #fffc);
+  transition: filter 0.3s ease;
+}
+.is-glass.on-dark .brand img {
+  filter: invert(0) drop-shadow(0 0 5px #000a);
 }
 .footer-logo img {
   width: 125px;
@@ -754,6 +788,9 @@ main {
   }
   .project-art {
     min-height: 350px;
+  }
+  .art-dark strong {
+    font-size: clamp(30px, 10.5vw, 72px);
   }
   .technology {
     padding-bottom: 85px;
