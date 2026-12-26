@@ -333,6 +333,10 @@ a {
   -webkit-text-stroke: 1.5px var(--outline, #f5f2ec);
   letter-spacing: -0.03em;
 }
+.promo-title .outline {
+  --outline: #effcf9;
+  -webkit-text-stroke-width: max(1.5px, 0.018em);
+}
 .art-light .outline {
   --outline: #24231f;
 }
@@ -687,7 +691,7 @@ footer {
   line-height: 1.05;
   letter-spacing: -0.05em;
 }
-.promo-title span {
+.promo-title > span {
   display: block;
   white-space: nowrap;
 }
@@ -716,7 +720,7 @@ footer {
     font-size: min(7vw, 6svh);
   }
 }
-/* 등장 애니메이션의 확대 효과가 가로 스크롤을 만들지 않게 한다 */
+/* 넘치는 장식이 가로 스크롤을 만들지 않게 한다 */
 main {
   overflow-x: clip;
 }

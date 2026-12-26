@@ -19,134 +19,15 @@ import Footer from '../components/Footer.astro';
   if (document.readyState === 'complete') loadGlass();
   else window.addEventListener('load', loadGlass, { once: true });
 
-  function startMotion() {
-    const lenis = new Lenis({
-      lerp: 0.08,
-      anchors: { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) },
-    });
-    let frame = requestAnimationFrame(function raf(time) {
-      lenis.raf(time);
-      frame = requestAnimationFrame(raf);
-    });
-
-    // 화면에 들어올 때 한 번만 재생한다. 위쪽 여백은 앵커로 건너뛴 요소까지 포함하기 위한 값이다.
-    const animations = new Map<Element, Animation>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        animations.get(target)?.play();
-        observer.unobserve(target);
-      }
-    }, { rootMargin: '1000000px 0px -12% 0px' });
-    const prepare = (selector: string, from: Keyframe, to: Keyframe, duration: number, easing: string) => {
-      document.querySelectorAll(selector).forEach((el) => {
-        // 나란히 놓인 카드는 왼쪽부터 차례로 나타난다.
-        const delay = el.matches('.business-panel') ? [...el.parentElement!.children].indexOf(el) * 110 : 0;
-        const animation = el.animate([from, to], { duration, delay, easing, fill: 'backwards' });
-        animation.pause();
-        animations.set(el, animation);
-        observer.observe(el);
-      });
-    };
-    prepare('.tech-item', { opacity: 0, transform: 'translateX(-90px)' }, { opacity: 1, transform: 'none' }, 1000, 'cubic-bezier(0.165, 0.84, 0.44, 1)');
-    prepare('.reveal:not(.tech-item)', { opacity: 0, transform: 'translateY(90px)' }, { opacity: 1, transform: 'none' }, 1100, 'cubic-bezier(0.215, 0.61, 0.355, 1)');
-    prepare('.image-reveal', { clipPath: 'inset(35% 0 0 0)', transform: 'scale(1.1)' }, { clipPath: 'inset(0% 0 0 0)', transform: 'none' }, 1350, 'cubic-bezier(0.165, 0.84, 0.44, 1)');
-
-    // 포스터가 다음 섹션보다 천천히 올라가며 부드럽게 넘어간다.
-    const promo = document.querySelector<HTMLElement>('.promo')!;
-    const poster = promo.querySelector('img')!;
-    const hero = document.querySelector<HTMLElement>('.hero')!;
-    const graphic = document.querySelector<HTMLElement>('.graphic-one')!;
-    const visual = document.querySelector<HTMLElement>('.hero-visual')!;
-    // 섹션이 올라오는 만큼 큰 글자와 도형이 제자리로 미끄러져 들어온다. [대상, 시작 x, 시작 y]
-    const drifts = ([
-      ['.about-image p', -160, 0],
-      ['.orb', 140, 120],
-      ['.art-dark strong', -160, 0],
-      ['.art-light strong', -110, 0],
-      ['.tech-top > p:last-child', 140, 0],
-      ['.cta-orb', 0, 240],
-      ['.cta-mark', 320, 0],
-    ] as const).map(([selector, x, y]) => {
-      const el = document.querySelector<HTMLElement>(selector)!;
-      return { el, x, y, section: el.closest<HTMLElement>('section')!, block: el.closest<HTMLElement>('.project, section')!, start: 0, end: 1 };
-    });
-    let promoHeight = 0, heroTop = 0, heroRange = 0, drift = 1;
-    const update = () => {
-      const y = window.scrollY;
-      if (y <= promoHeight) poster.style.translate = `0 ${(y / promoHeight) * 18}%`;
-      const progress = (y - heroTop) / heroRange;
-      if (progress >= 0 && progress <= 1) {
-        graphic.style.translate = `0 ${progress * 180}px`;
-        graphic.style.rotate = `${progress * 18}deg`;
-        visual.style.translate = `0 ${progress * -38}px`;
-      }
-      const moving = new Set<HTMLElement>();
-      for (const { el, x, y: offsetY, section, start, end } of drifts) {
-        const rest = 1 - Math.min(Math.max((y - start) / (end - start), 0), 1);
-        el.style.translate = `${x * rest * drift}px ${offsetY * rest * drift}px`;
-        if (rest > 0) moving.add(section);
-      }
-      for (const { section } of drifts) section.toggleAttribute('data-moving', moving.has(section));
-    };
-    // 스크롤 중에는 레이아웃을 다시 읽지 않도록 크기가 바뀔 때만 측정한다.
-    const resize = new ResizeObserver(() => {
-      promoHeight = promo.offsetHeight;
-      heroTop = hero.offsetTop - window.innerHeight;
-      heroRange = hero.offsetHeight + window.innerHeight;
-      // 좁은 화면에서는 이동 거리를 줄인다.
-      drift = window.innerWidth < 800 ? 0.5 : 1;
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      for (const item of drifts) {
-        const top = item.block.getBoundingClientRect().top + window.scrollY;
-        item.start = top - window.innerHeight;
-        item.end = Math.min(top - window.innerHeight * 0.1, maxScroll);
-      }
-      update();
-    });
-    resize.observe(promo);
-    resize.observe(hero);
-    resize.observe(document.body);
-    lenis.on('scroll', update);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      lenis.destroy();
-      observer.disconnect();
-      resize.disconnect();
-      animations.forEach((animation) => animation.cancel());
-      for (const el of [poster, graphic, visual, ...drifts.map((item) => item.el)]) el.style.translate = el.style.rotate = '';
-      for (const { section } of drifts) section.removeAttribute('data-moving');
-    };
-  }
-
-  /** 동작 줄이기를 켠 방문자에게는 이동과 확대 없이 서서히 나타나는 효과만 준다. */
-  function startFades() {
-    const animations = new Map<Element, Animation>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        animations.get(target)?.play();
-        observer.unobserve(target);
-      }
-    }, { rootMargin: '1000000px 0px -12% 0px' });
-    document.querySelectorAll('.reveal, .image-reveal').forEach((el) => {
-      const animation = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out', fill: 'backwards' });
-      animation.pause();
-      animations.set(el, animation);
-      observer.observe(el);
-    });
-    return () => {
-      observer.disconnect();
-      animations.forEach((animation) => animation.cancel());
-    };
-  }
-
-  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
-  const start = () => (motion.matches ? startMotion() : startFades());
-  let stop = start();
-  motion.addEventListener('change', () => {
-    stop();
-    stop = start();
+  // 휠과 앵커 이동을 부드럽게 이어 준다.
+  const lenis = new Lenis({
+    lerp: 0.08,
+    // 기본값은 동작 줄이기 설정에서 꺼지지만, 이 사이트는 항상 부드럽게 스크롤한다.
+    respectReducedMotion: false,
+    anchors: { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) },
+  });
+  requestAnimationFrame(function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
   });
 </script>

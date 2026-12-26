@@ -5,11 +5,6 @@ import { toCanvas } from 'html-to-image';
 // 그래서 상단바만 root로 쓰고, 뒤에 지나가는 섹션을 작은 캔버스에 직접 그려 유리에 비춘다.
 const PAD = 24;
 
-type Snapshot = { canvas: HTMLCanvasElement; pending: number };
-
-/** 아직 끝나지 않은 애니메이션 수. 이 값이 줄면 섹션을 다시 캡처한다. */
-const pendingAnimations = (el: Element) => el.getAnimations({ subtree: true }).length + (el.hasAttribute('data-moving') ? 1 : 0);
-
 const idle = () => new Promise<void>((resolve) => {
   if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: 300 });
   else setTimeout(resolve, 50);
@@ -146,7 +141,7 @@ export async function startLiquidHeader() {
   const logo = header.querySelector<HTMLElement>('.brand')!;
   const poster = document.querySelector<HTMLImageElement>('.promo img')!;
   const sections = [...document.querySelectorAll<HTMLElement>('main > section, body > footer')];
-  const snapshots = new Map<HTMLElement, Snapshot>();
+  const snapshots = new Map<HTMLElement, HTMLCanvasElement>();
 
   const backdrop = document.createElement('canvas');
   backdrop.className = 'header-backdrop';
@@ -209,7 +204,7 @@ export async function startLiquidHeader() {
         drawCover(ctx, poster, image.left - left, image.top - top, image.width, image.height);
       }
       const snapshot = snapshots.get(section);
-      if (snapshot) ctx.drawImage(snapshot.canvas, rect.left - left, y, rect.width, rect.height);
+      if (snapshot) ctx.drawImage(snapshot, rect.left - left, y, rect.width, rect.height);
       ctx.restore();
     }
     glass?.markChanged(backdrop);
@@ -231,14 +226,12 @@ export async function startLiquidHeader() {
     const target = sections.find((section) => {
       const rect = section.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight * 0.7) return false;
-      const snapshot = snapshots.get(section);
-      return !snapshot || pendingAnimations(section) < snapshot.pending;
+      return !snapshots.has(section);
     });
     if (!target) return;
     capturing = true;
     try {
       await idle();
-      const pending = pendingAnimations(target);
       const captureWidth = width;
       const canvas = await toCanvas(target, {
         pixelRatio: 1,
@@ -249,12 +242,13 @@ export async function startLiquidHeader() {
         filter: (node) => node.nodeName !== 'PICTURE',
         style: target.contains(poster) ? { background: 'transparent' } : undefined,
       });
-      if (captureWidth === width) snapshots.set(target, { canvas, pending });
+      if (captureWidth === width) snapshots.set(target, canvas);
       dirty = true;
     } catch (error) {
       // 캡처에 실패한 섹션은 배경색만 비춘다.
       const blank = document.createElement('canvas');
-      snapshots.set(target, { canvas: blank, pending: 0 });
+      blank.width = blank.height = 1;
+      snapshots.set(target, blank);
       console.warn(error);
     } finally {
       capturing = false;
@@ -262,9 +256,13 @@ export async function startLiquidHeader() {
   };
   setInterval(capture, 250);
 
+  // SVG 굴절은 브라우저가 직접 그리므로, 로고 색을 고르는 용도로만 가끔 갱신한다.
+  const interval = glass ? 0 : 150;
   let lastScroll = -1;
-  const frame = () => {
-    if (dirty || lastScroll !== window.scrollY) {
+  let lastDraw = 0;
+  const frame = (time = 0) => {
+    if (time - lastDraw >= interval && (dirty || lastScroll !== window.scrollY)) {
+      lastDraw = time;
       dirty = false;
       lastScroll = window.scrollY;
       draw();
